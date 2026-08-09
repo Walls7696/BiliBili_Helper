@@ -2,63 +2,64 @@ package com.walls.bili_tools.base;
 
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
+import org.apache.http.client.methods.HttpPost;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.util.EntityUtils;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
- * HttpClientUtil是一个用于发送HTTP请求的工具类
- * 封装了常用的HTTP GET请求方法，并处理了Cookie和请求头
+ * HTTP 请求工具类。
+ * <p>基于 Apache HttpClient 封装了 GET / POST 请求方法，
+ * 使用单例连接池复用 {@link CloseableHttpClient}，避免频繁创建连接带来的性能开销。
+ * 所有请求自动携带 Cookie 与 User-Agent 请求头，模拟浏览器访问。</p>
+ *
+ * <p><b>线程安全性：</b>底层 {@link CloseableHttpClient} 为线程安全实例，可在多线程环境中共享使用。</p>
  */
-public class HttpClientUtil {
-    // 创建一个默认的HTTP客户端
-    private static final CloseableHttpClient CLIENT = HttpClients.createDefault();
-    // 获取Cookie管理器实例
-    private static final CookieManager COOKIE = CookieManager.getInstance();
+public final class HttpClientUtil {
+
+    /** 全局共享的 HttpClient 实例（线程安全，支持连接池复用，应用生命周期内无需关闭） */
+    private static final CloseableHttpClient SHARED_HTTP_CLIENT = HttpClients.createDefault();
+
+    private HttpClientUtil() {
+        // 工具类禁止实例化
+    }
 
     /**
-     * 发送HTTP GET请求
-     * @param url 请求的URL地址
-     * @param extraHeaders 额外的请求头信息
-     * @return 返回服务器响应的字符串内容
-     * @throws Exception 如果请求过程中发生异常
+     * 发送带 Cookie 的 GET 请求。
+     *
+     * @param targetUrl   请求目标地址
+     * @param cookieValue Cookie 鉴权字符串（为空时以无登录态请求）
+     * @return 响应体文本（UTF-8 编码）
+     * @throws IOException 网络请求失败或响应异常时抛出
      */
-    public static String get(String url, Map<String, String> extraHeaders) throws Exception {
-        // 创建GET请求对象
-        HttpGet get = new HttpGet(url);
-        // 初始化请求头Map
-        Map<String, String> headers = new HashMap<>();
-        // 设置User-Agent和Referer请求头
-        headers.put("User-Agent", Constant.UA);
-        headers.put("Referer", "https://www.bilibili.com/");
+    public static String doGet(String targetUrl, String cookieValue) throws IOException {
+        HttpGet httpGet = new HttpGet(targetUrl);
+        httpGet.setHeader("Cookie", cookieValue);
+        httpGet.setHeader("User-Agent", BiliApis.USER_AGENT);
 
-        // 如果有额外的请求头，添加到headers中
-        if (extraHeaders != null) headers.putAll(extraHeaders);
-        // 如果有Cookie信息，添加到请求头中
-        if (COOKIE.hasCookie()) headers.put("Cookie", COOKIE.getCookieHeader());
-
-        // 遍历headers，将所有请求头添加到GET请求中
-        headers.forEach(get::addHeader);
-
-        // 执行请求并处理响应
-        try (CloseableHttpResponse resp = CLIENT.execute(get)) {
-            // 将响应实体转换为字符串并返回
-            return EntityUtils.toString(resp.getEntity(), StandardCharsets.UTF_8);
+        try (CloseableHttpResponse httpResponse = SHARED_HTTP_CLIENT.execute(httpGet)) {
+            return EntityUtils.toString(httpResponse.getEntity(), StandardCharsets.UTF_8);
         }
     }
 
     /**
-     * 发送HTTP GET请求（不带额外请求头）
-     * @param url 请求的URL地址
-     * @return 返回服务器响应的字符串内容
-     * @throws Exception 如果请求过程中发生异常
+     * 发送带 Cookie 的 POST 请求。
+     *
+     * @param targetUrl   请求目标地址
+     * @param cookieValue Cookie 鉴权字符串（为空时以无登录态请求）
+     * @return 响应体文本（UTF-8 编码）
+     * @throws IOException 网络请求失败或响应异常时抛出
      */
-    public static String get(String url) throws Exception {
-        // 调用带额外请求头的get方法，传入null作为额外请求头
-        return get(url, null);
+    public static String doPost(String targetUrl, String cookieValue) throws IOException {
+        HttpPost httpPost = new HttpPost(targetUrl);
+        httpPost.setHeader("Cookie", cookieValue);
+        httpPost.setHeader("User-Agent", BiliApis.USER_AGENT);
+
+        try (CloseableHttpResponse httpResponse = SHARED_HTTP_CLIENT.execute(httpPost)) {
+            return EntityUtils.toString(httpResponse.getEntity(), StandardCharsets.UTF_8);
+        }
     }
 }
