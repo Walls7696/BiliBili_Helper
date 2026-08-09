@@ -752,9 +752,9 @@ public class BiliHelper {
         controlPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // 创建三个窗口控制按钮（Unicode 字符：— 最小化、□ 最大化、× 关闭）
-        JButton minimizeButton = createWindowControlButton("\u2014");
-        JButton maximizeButton = createWindowControlButton("\u25A1");
-        JButton closeButton = createWindowControlButton("\u00D7");
+        JButton minimizeButton = createWindowControlButton("—");
+        JButton maximizeButton = createWindowControlButton("□");
+        JButton closeButton = createWindowControlButton("×");
         closeButton.setFont(new Font("微软雅黑", Font.BOLD, 14));
 
         // 关闭按钮悬停时显示红色背景，离开时恢复默认颜色
@@ -789,7 +789,7 @@ public class BiliHelper {
                 hostFrame.setShape(new java.awt.geom.RoundRectangle2D.Double(
                         0, 0, hostFrame.getWidth(), hostFrame.getHeight(), cornerRadius, cornerRadius));
                 isFullScreen = false;
-                maximizeButton.setText("\u25A1");
+                maximizeButton.setText("□");
             } else {
                 // 进入全屏：保存当前窗口状态，设置窗口覆盖整个屏幕
                 preFullScreenBounds = hostFrame.getBounds();
@@ -800,7 +800,7 @@ public class BiliHelper {
                 hostFrame.setAlwaysOnTop(true);
                 hostFrame.toFront();
                 isFullScreen = true;
-                maximizeButton.setText("\u29C9"); // 切换为还原图标
+                maximizeButton.setText("⧉"); // 切换为还原图标
             }
         });
 
